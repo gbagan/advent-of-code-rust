@@ -1,12 +1,14 @@
+// todo min_joltage a besoin de prendre en compte la permutation des colonnes
+
 use std::collections::VecDeque;
-use crate::util::{grid::Grid, parallel::*, parser::*};
+use crate::util::{grid::*, math::*, matrix::*, parallel::*, parser::*};
 
 struct Input {
     size: usize,
     goal: u32,
     buttons: Vec<u32>,
-    matrix: Grid<i32>,
-    part2: Vec<i32>,
+    matrix: Matrix<i16>,
+    joltage: Vec<i16>,
 }
 
 fn parse_line(line: &str) -> Input {
@@ -25,13 +27,19 @@ fn parse_line(line: &str) -> Input {
         .map(|token| token.iter_unsigned::<u32>().fold(0, |acc, i| acc | 1 << i))
         .collect();
     
+    /*
     let matrix = Grid::generate(buttons.len(), size, |c, r| {
         ((buttons[c] & 1 << r) != 0) as i32
     });
+    */
+    let matrix = Matrix::from_fn(size, buttons.len(), |r, c| {
+        ((buttons[c] & 1 << r) != 0) as i16
+    });
 
-    let part2: Vec<_> = tokens[tokens.len()-1].iter_unsigned().collect();
 
-    Input { goal, size, buttons, matrix, part2 }
+    let joltage: Vec<_> = tokens[tokens.len()-1].iter_unsigned().collect();
+
+    Input { goal, size, buttons, matrix, joltage }
 }
 
 fn part1(input: &Input) -> u32 {
@@ -57,12 +65,31 @@ fn part1(input: &Input) -> u32 {
 }
 
 
-fn part2(input: &Input) -> i32 {
-    let (mat, is_pivot) = gauss(&input.matrix, &input.part2);
+fn part2(input: &Input) -> i16 {
+    /*
+    for row in 0..input.matrix.rows {
+        for col in 0..input.matrix.columns {
+            print!("{} ", input.matrix[(row, col)]);
+        }
+        println!("{}", input.joltage[row]);
+    }
+    println!("");
+    */
     
+    let (solution, nullspace) = integer_solutions(&input.matrix, &input.joltage);
+    //let (mat, rank) = gauss(&input.matrix, &input.joltage);
+
+    match nullspace.len() {
+        0 => solution.iter().sum(),
+        _ => 0
+    }
+
+    // println!("solution: {:?}", solution);
+    
+    /* 
     let min_joltage: Vec<_> = (0..input.matrix.width).map(|i| 
         (0..input.matrix.height).map(|j| {
-            if input.matrix[(i, j)] == 1 { input.part2[j] } else { i32::MAX }
+            if input.matrix[(i, j)] == 1 { input.joltage[j] } else { i32::MAX }
         }).min().unwrap()
     ).collect();
 
@@ -76,102 +103,109 @@ fn part2(input: &Input) -> i32 {
         .map(|i| mat[(mat.width-1, i)])
         .collect();
 
-    let non_pivot_count = is_pivot.iter().filter(|&&b| !b).count();
     //let limit = if non_pivot_count <= 2 { 200 } else { 30 };
 
-    let a = explore(&mat, &is_pivot, &min_joltage, &mut solution, &mut res, start_row, mat.width-2);
-    if a == i32::MAX {
-    //println!("ouaf {} {} {} {}", input.matrix.width, matrix.height, buttons.len(), part2.len());
+    
     for row in 0..input.matrix.height {
         for col in 0..input.matrix.width {
-            //println!("meuh {row} {col} {} {}", matrix.height, matrix.width);
             print!("{} ", input.matrix[(col, row)]);
         }
-        println!("{}", input.part2[row]);
+        println!("{}", input.joltage[row]);
     }
-    println!("{non_pivot_count}");
+    //let non_pivot_count = is_pivot.iter().filter(|&&b| !b).count();
+    println!("rank {rank}");
 
 
     for row in 0..mat.height {
         for col in 0..mat.width {
-            //println!("meuh {row} {col} {} {}", matrix.height, matrix.width);
             print!("{} ", mat[(col, row)]);
         }
         println!("");
     }
-    println!("");
-
-    }
-
-
+    let a = explore(&mat, rank, &min_joltage, &mut solution, &mut res, start_row, mat.width-2);
+    
+    println!("sol {a}");
     a
+    */
 }
 
-pub fn solve(input: &str) -> (u32, i32) {
+pub fn solve(input: &str) -> (u32, i16) {
     let lines: Vec<_> = input.lines().collect();
     lines
-        .par_iter()
+        .iter()
         .map(|line| {
             let inp = parse_line(line);
             let p1 = part1(&inp);
             let p2 = part2(&inp);
             (p1, p2)
-        }).reduce(|| (0, 0), |(a, b), (c, d)| (a+c, b+d))
+        }).fold((0, 0), |(a, b), (c, d)| (a+c, b+d))
 }
 
-fn gauss(matrix: &Grid<i32>, b: &[i32]) -> (Grid<i32>, Vec<bool>) {
-    let n = matrix.height;
-    let m = matrix.width;
-    let mut is_pivot = vec![false; matrix.width];
+fn gauss(matrix: &Grid<i32>, joltage: &[i32]) -> (Grid<i32>, usize) {
+    let rows = matrix.height;
+    let cols = matrix.width;
 
-    let mut mat = Grid::generate(m+1, n, |c, r|
-        if c == m { b[r] } else { matrix[(c, r)] }
+    let mut mat = Grid::generate(cols+1, rows, |c, r|
+        if c == cols { joltage[r] } else { matrix[(c, r)] }
     );
 
-    let mut current_row = 0;
-
-    for col in 0..m {
-        if current_row >= n {
-            break;
-        } 
-        let Some(pivot_row) = (current_row..n)
-            .find(|&row| mat[(col, row)] != 0) else {
-            continue
-        };
-
-        for i in 0..m+1 {
-            let tmp = mat[(i, current_row)];
-            mat[(i, current_row)] = mat[(i, pivot_row)];
-            mat[(i, pivot_row)] = tmp;
-        }
-
-        is_pivot[col] = true;
-
-        for row in current_row+1..n {
-            let f = mat[(col, row)];
-            if f != 0 {
-                let f = mat[(col, row)];
-                let pivot_val = mat[(col, current_row)];
-
-                for j in col..m+1 {
-                    mat[(j, row)] = pivot_val * mat[(j, row)] - f * mat[(j, current_row)];
+    let mut rank = 0;
+    for i in 0..cols.min(rows) {
+        let mut pivot_col = usize::MAX;
+        let mut pivot_row = usize::MAX;
+        'outer: 
+        for c in i..cols {
+            for r in i..rows {
+                if mat[(c, r)] != 0 {
+                    pivot_col = c;
+                    pivot_row = r;
+                    break 'outer;
                 }
             }
         }
-        current_row += 1
-    }
+        if pivot_col == usize::MAX {
+            break;
+        }
+        rank = i+1;
 
-    (mat, is_pivot)
+        if pivot_col != i {
+            for k in 0..rows {
+                mat.swap(i, k, pivot_col, k);
+            }
+        }
+
+        if pivot_row != i {
+            for k in 0..cols+1 {
+                mat.swap(k, i, k, pivot_row);
+            }
+        }
+
+        let pivot = mat[(i, i)];
+
+        for row in 0..rows {
+            if row != i {
+                let mut factor = mat[(i, row)];
+                let gcd = factor.gcd(pivot);
+                let pivot = pivot / gcd;
+                factor /= gcd; 
+                for col in 0..cols+1 {
+                    mat[(col, row)] = pivot * mat[(col, row)] - factor * mat[(col, i)];
+                }
+            }
+        }
+    }
+    
+    (mat, rank)
 }
 
-fn explore(mat: &Grid<i32>, is_pivot: &[bool], min_joltage: &[i32], solution: &mut [i32], b: &mut [i32],
+fn explore(mat: &Grid<i32>, rank: usize, min_joltage: &[i32], solution: &mut [i32], b: &mut [i32],
                 mut row: usize, mut col: usize) -> i32
 {
     loop {    
         if col == usize::MAX {
             return solution.iter().sum()
         }
-        if !is_pivot[col] {
+        if col >= rank {
             break;
         }
 
@@ -193,20 +227,118 @@ fn explore(mat: &Grid<i32>, is_pivot: &[bool], min_joltage: &[i32], solution: &m
         row -= 1;
         col -= 1;
     }
+
     let mut best_solution = i32::MAX;
-    let mut solution2 = solution.to_vec();
     let mut b2 = b.to_vec();
 
     for w in 0..min_joltage[col]+1 {
-        solution2.copy_from_slice(&solution);
         b2.copy_from_slice(&b);
-        solution2[col] = w;
+        solution[col] = w;
         for row2 in 0..row+1 {
             b2[row2] -= w * mat[(col, row2)];
         }
         best_solution = best_solution.min(
-            explore(mat, is_pivot, min_joltage, &mut solution2, &mut b2, row, col-1)
+            explore(mat, rank, min_joltage, solution, &mut b2, row, col-1)
         );
     }
     best_solution
+}
+
+fn integer_solutions(a: &Matrix<i16>, rhs: &[i16]) -> (Vec<i16>, Vec<Vec<i16>>) {
+    let m = a.rows;
+    let n = a.columns;
+   
+    let mut solution = vec![0; a.columns];
+    let mut nullspace = Vec::new();
+
+    let mut u = Matrix::identity(n);
+    let mut h = a.transpose();
+
+    // 2. Compute Hermite Normal Form
+    let mut rank = 0;
+    let mut pivot_cols = [0; 16];
+    for col in 0..m {
+        if rank >= n {
+            break;
+        }
+        let Some(pivot_row) = (rank..n).find(|&row| h[(row, col)] != 0) else {
+            continue;
+        };
+        
+        pivot_cols[rank] = col;
+
+        if rank != pivot_row {
+            h.swap_lines(rank, pivot_row);
+            u.swap_lines(rank, pivot_row);
+        }
+        
+        for i in rank+1..n {
+            if h[(i, col)] == 0 {
+                continue;
+            }
+            let mut a = h[(rank, col)];
+            let mut b = h[(i, col)];
+            let (gcd, x, y) = extgcd(a, b);
+            a /= gcd;
+            b /= gcd;
+            combine_rows(&mut h, rank, i, x, y, -b, a);
+            combine_rows(&mut u, rank, i, x, y, -b, a);
+        }
+
+        rank += 1;
+    }
+
+    /*
+    println!("matrix H");
+    for row in 0..h.rows {
+        for col in 0..h.columns {
+            print!("{} ", h[(row, col)]);
+        }
+        println!("");
+    }
+    */
+
+    // 3. Null Space Extraction
+    let nullity = n - rank;
+    for i in 0..nullity {
+        let mut ns = vec![0; n];
+        ns.copy_from_slice(u.line(rank + i));
+        nullspace.push(ns);
+    }
+
+    /*
+    println!("nullspace:");
+    for ns in &nullspace {
+        println!("{:?}", ns);
+    }
+    println!("");
+    */
+
+    let mut y_p = [0; 16];
+    for r in 0..rank {
+        let col_idx = pivot_cols[r];
+        let mut sum = rhs[col_idx];
+        for k in 0..r {
+            sum -= h[(k, col_idx)] * y_p[k];
+        }
+
+        let y_r = sum / h[(r, col_idx)];
+        y_p[r] = y_r;
+
+        for i in 0..solution.len() {
+            solution[i] += y_r * u[(r, i)];
+        }
+    }
+
+    (solution, nullspace)
+}
+
+fn combine_rows(mat: &mut Matrix<i16>, row1: usize, row2: usize, a: i16, b: i16, c: i16, d: i16) {
+    //println!("rc {} {} {} {}", mat.rows, mat.columns, row1, row2);
+    for i in 0..mat.columns {
+        let v1 = mat[(row1, i)];
+        let v2 = mat[(row2, i)];
+        mat[(row1, i)] = a * v1 + b * v2;
+        mat[(row2, i)] = c * v1 + d * v2;
+    }
 }

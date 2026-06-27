@@ -319,7 +319,7 @@ fn solutions() -> Vec<Solution> {
         solution!(year2018, day19),
         // todo
         solution!(year2018, day23),
-        // todo
+        solution!(year2018, day24),
         solution!(year2018, day25),
 
         solution!(year2019, day01),

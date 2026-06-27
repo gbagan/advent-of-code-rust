@@ -7,6 +7,7 @@ pub mod grid;
 pub mod heap;
 pub mod iter;
 pub mod knothash;
+pub mod matrix;
 pub mod math;
 pub mod md5;
 pub mod parallel;
