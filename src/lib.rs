@@ -114,8 +114,10 @@ pub mod year2018 {
     pub mod day15;
     pub mod day16;
     pub mod day17;
-    // todo
+    pub mod day18;
     pub mod day19;
+    // todo
+    pub mod day21;
     // todo
     pub mod day23;
     pub mod day24;
