@@ -1,3 +1,5 @@
+// assumptions: the numbers are all in the range 100..999.
+
 use crate::util::parser::*;
 
 pub fn solve(input: &str) -> (usize, usize) {
