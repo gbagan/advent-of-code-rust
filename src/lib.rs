@@ -298,3 +298,7 @@ pub mod year2025 {
     pub mod day11;
     pub mod day12;
 }
+
+pub mod year2026 {
+    pub mod day01;
+}
