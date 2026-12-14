@@ -2,7 +2,7 @@ use crate::util::parallel::*;
 
 pub fn solve(input: &str) -> (u32, u32) {
     let grid: Vec<_> = input.lines().map(str::as_bytes).collect();
-    let mut points = Vec::with_capacity(1000);
+    let mut points = Vec::with_capacity(1500);
     for (y, &line) in grid.iter().enumerate() {
         for (x, &c) in line.iter().enumerate() {
             if c == b'#' {

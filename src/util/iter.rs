@@ -4,6 +4,14 @@ use std::{marker::PhantomData, ops::AddAssign};
 use num_traits::{ConstZero, PrimInt};
 
 pub trait AOCIter: Iterator+Sized {
+    fn all_equal(self: &mut Self) -> bool where Self: Sized, Self::Item: Eq {
+        if let Some(first) = self.next() {
+            self.all(|x| x == first)
+        } else {
+            true
+        }
+    }
+
     fn all_distinct(self) -> bool 
     where
         Self: Sized,
