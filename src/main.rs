@@ -494,5 +494,6 @@ fn solutions() -> Vec<Solution> {
         solution!(year2026, day03),
         solution!(year2026, day04),
         solution!(year2026, day05),
+        solution!(year2026, day06),
     ]
 }
