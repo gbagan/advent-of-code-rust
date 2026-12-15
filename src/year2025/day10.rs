@@ -1,7 +1,7 @@
 // todo min_joltage a besoin de prendre en compte la permutation des colonnes
 
 use std::collections::VecDeque;
-use crate::util::{grid::*, math::*, matrix::*, parallel::*, parser::*};
+use crate::util::{grid::*, math::*, matrix::*, parser::*};
 
 struct Input {
     size: usize,

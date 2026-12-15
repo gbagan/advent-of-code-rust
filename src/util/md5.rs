@@ -1,14 +1,13 @@
 // copied from
 // https://github.com/maneatingape/advent-of-code-rust/blob/main/src/util/md5.rs
 
-use std::simd::{LaneCount, Simd, SupportedLaneCount};
+use std::simd::Simd;
 use std::simd::num::SimdUint;
 
 pub fn simd_hash<const N: usize>(
     buffers: &mut [[u8; 64]],
     size: usize,
-) -> ([u32; N], [u32; N], [u32; N], [u32; N])
-where LaneCount<N>: SupportedLaneCount {
+) -> ([u32; N], [u32; N], [u32; N], [u32; N]) {
     let end = 64 - 8;
     let bits = size * 8;
 
@@ -126,8 +125,7 @@ where LaneCount<N>: SupportedLaneCount {
 
 
 #[inline]
-fn simd_message<const N: usize>(buffers: &mut [[u8; 64]], i: usize) -> Simd<u32, N>
-where LaneCount<N>: SupportedLaneCount {
+fn simd_message<const N: usize>(buffers: &mut [[u8; 64]], i: usize) -> Simd<u32, N> {
     let start = 4 * i;
     Simd::from_array(std::array::from_fn(|lane| {
         let slice = &buffers[lane][start..start+4];
@@ -144,7 +142,7 @@ fn simd_round1<const N: usize>(
     m: Simd<u32, N>,
     s: u32,
     k: u32,
-) -> Simd<u32, N> where LaneCount<N>: SupportedLaneCount {
+) -> Simd<u32, N> {
     let f = (b & c) | (!b & d);
     simd_common(f, a, b, m, s, k)
 }
@@ -158,7 +156,7 @@ fn simd_round2<const N: usize>(
     m: Simd<u32, N>,
     s: u32,
     k: u32,
-) -> Simd<u32, N> where LaneCount<N>: SupportedLaneCount {
+) -> Simd<u32, N> {
     let f = (b & d) | (c & !d);
     simd_common(f, a, b, m, s, k)
 }
@@ -172,7 +170,7 @@ fn simd_round3<const N: usize>(
     m: Simd<u32, N>,
     s: u32,
     k: u32,
-) -> Simd<u32, N> where LaneCount<N>: SupportedLaneCount {
+) -> Simd<u32, N> {
     let f = b ^ c ^ d;
     simd_common(f, a, b, m, s, k)
 }
@@ -186,7 +184,7 @@ fn simd_round4<const N: usize>(
     m: Simd<u32, N>,
     s: u32,
     k: u32,
-) -> Simd<u32, N> where LaneCount<N>: SupportedLaneCount {
+) -> Simd<u32, N> {
     let f = c ^ (b | !d);
     simd_common(f, a, b, m, s, k)
 }
@@ -200,7 +198,7 @@ fn simd_common<const N: usize>(
     s: u32,
     k: u32,
 ) -> Simd<u32, N>
-where LaneCount<N>: SupportedLaneCount {
+where {
     let k = Simd::splat(k);
     let x = a + f + k + m;
     // rotateleft(x, s)

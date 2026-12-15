@@ -30,11 +30,11 @@ fn count(chunk: &[u8; 150], pat: u8) -> usize {
     let mask = u8x32::splat(pat);
     unsafe {
         for _ in 0..4 {
-            count += ptr.cast::<u8x32>().read_unaligned().simd_eq(mask).to_int();
+            count += ptr.cast::<u8x32>().read_unaligned().simd_eq(mask).to_simd();
             ptr = ptr.add(32);
         }
         ptr = ptr.sub(10);
-        count += ptr.cast::<u8x32>().read_unaligned().simd_eq(mask).to_int();
+        count += ptr.cast::<u8x32>().read_unaligned().simd_eq(mask).to_simd();
     }
     let c = -count.reduce_sum() as u8 as usize;
     c - chunk[118..128].iter().filter(|&&c| c == pat).count()

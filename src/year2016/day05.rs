@@ -1,7 +1,6 @@
 use std::sync::Mutex;
 use std::thread;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::simd::{LaneCount, SupportedLaneCount};
 use crate::util::md5::simd_hash;
 
 pub struct Atomics {
@@ -83,8 +82,7 @@ fn worker(input: &str, atomics: &Atomics, mutex: &Mutex<Exclusive>) {
     }
 }
 
-fn check<const N: usize>(buffers: &mut [[u8; 64]], len: usize, counter: u32, shared: &Atomics, mutex: &Mutex<Exclusive>)
-where LaneCount<N>: SupportedLaneCount {
+fn check<const N: usize>(buffers: &mut [[u8; 64]], len: usize, counter: u32, shared: &Atomics, mutex: &Mutex<Exclusive>) {
     let result = simd_hash::<N>(buffers, len).0;
 
     for (i, res) in result.iter().enumerate() {

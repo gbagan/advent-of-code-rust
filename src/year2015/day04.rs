@@ -1,6 +1,5 @@
 use std::thread;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::simd::{LaneCount, SupportedLaneCount};
 use crate::util::md5::simd_hash;
 
 pub struct Atomics {
@@ -55,7 +54,7 @@ fn check_hash<const N: usize>(
     counter: u32,
     digits: &mut (u8, u8, u8),
     shared: &Atomics
-) where LaneCount<N>: SupportedLaneCount {
+) {
     for buffer in buffers.iter_mut().take(N) {
         buffer[len - 3] = digits.0;
         buffer[len - 2] = digits.1;

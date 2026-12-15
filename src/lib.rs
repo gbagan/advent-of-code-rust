@@ -1,11 +1,7 @@
-#![feature(array_windows)]
-#![feature(int_roundings)]
 #![feature(iter_array_chunks)]
-#![feature(iter_intersperse)]
 #![feature(iter_map_windows)]
 #![feature(iter_next_chunk)]
 #![feature(portable_simd)]
-#![feature(slice_split_once)]
 #![feature(str_lines_remainder)]
 
 // todo remove
@@ -306,4 +302,7 @@ pub mod year2026 {
     pub mod day04;
     pub mod day05;
     pub mod day06;
+    pub mod day07;
+    pub mod day08;
+    pub mod day09;
 }
