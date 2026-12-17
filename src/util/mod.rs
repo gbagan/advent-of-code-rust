@@ -14,6 +14,7 @@ pub mod parallel;
 pub mod parser;
 pub mod permutation;
 pub mod range;
+pub mod unionfind;
 
 pub fn times<A, F>(n: usize, x: A, f: F) -> A
     where

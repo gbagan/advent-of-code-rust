@@ -72,6 +72,17 @@ impl<T: Copy> Grid<T> {
         Grid { width, height, vec }
     }
 
+    #[inline]
+    pub fn indices(&self) -> impl Iterator<Item = (usize, usize)> + use<T> {
+        let (width, height) = (self.width, self.height);
+        (0..height).flat_map(move |y| (0..width).map(move |x| (x, y)))
+    }
+
+    #[inline]
+    pub fn values(&self) ->  impl Iterator<Item = T> {
+        self.vec.iter().copied()
+    }
+
     pub fn swap(&mut self, x1: usize, y1: usize, x2: usize, y2: usize) {
         let m = self.width;
         self.vec.swap(m * y1 + x1, m * y2 + x2);

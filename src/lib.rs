@@ -4,10 +4,6 @@
 #![feature(portable_simd)]
 #![feature(str_lines_remainder)]
 
-// todo remove
-#![allow(static_mut_refs)]
-
-
 pub mod util;
 
 pub mod year2015 {
