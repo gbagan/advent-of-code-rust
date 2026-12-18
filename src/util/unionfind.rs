@@ -36,4 +36,8 @@ impl UnionFind {
 
         true
     }
+
+    pub fn count(&self, x: usize) -> usize {
+        self.size[x]
+    }
 }
