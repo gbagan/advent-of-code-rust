@@ -98,7 +98,6 @@ fn resolve_grid<const PART2: bool>(
             if PART2 {
                 let idx = uf.find(index);
                 let [ext1, ext2] = extremities[idx];
-                //println!("pushback {},{}  {},{}", ext1%grid.width, ext1/grid.width, ext2%grid.width, ext2/grid.width);
                 queue.push_back(ext1);
                 queue.push_back(ext2);
             }
