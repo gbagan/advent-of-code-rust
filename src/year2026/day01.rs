@@ -1,11 +1,10 @@
 // assumptions: the numbers are all in the range 100..999.
 
-use crate::util::parser::*;
-
 pub fn solve(input: &str) -> (usize, usize) {
     let mut frequencies = [0u16; 1000];
     
-    for n in input.iter_unsigned::<usize>() {
+    for &[a, b, c, _] in input.as_bytes().as_chunks().0 {
+        let n = 100 * a as usize + 10 * b as usize + c as usize - (48 * 111);
         frequencies[n] += 1;
     }
 
