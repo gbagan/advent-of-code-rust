@@ -72,11 +72,11 @@ const BUCKETS: usize = 4;
 
 fn astar<const ROBOTS: usize>(distance: &[u32], width: usize, starts: &[usize], ends: &[usize]) -> u64 {
     let size = starts.len();
-    let mut robots = [0; ROBOTS];
-    let mut goal = [0; ROBOTS];
+    let mut robots = [0u16; ROBOTS];
+    let mut goal = [0u16; ROBOTS];
     for (i, &start) in starts.iter().enumerate() {
-        robots[i] = start;
-        goal[i] = ends[i];
+        robots[i] = start as u16;
+        goal[i] = ends[i] as u16;
     }
 
     let mut best = HashMap::with_capacity(1000);
@@ -87,7 +87,7 @@ fn astar<const ROBOTS: usize>(distance: &[u32], width: usize, starts: &[usize], 
             .iter()
             .enumerate()
             .map(|(idx, &dist)|
-                if dist != u32::MAX && distance[idx+dir] != u32::MAX { idx + dir } else { idx }
+                (if dist != u32::MAX && distance[idx+dir] != u32::MAX { idx + dir } else { idx }) as u16
             ).collect()
     );
 
@@ -100,8 +100,8 @@ fn astar<const ROBOTS: usize>(distance: &[u32], width: usize, starts: &[usize], 
                 return dist as u64;
             }
             for nexts in &next_positions {
-                let next = current.map(|idx| nexts[idx]);
-                let heuristic = next.iter().map(|&idx| distance[idx]).max().unwrap();
+                let next = current.map(|idx| nexts[idx as usize]);
+                let heuristic = next.iter().map(|&idx| distance[idx as usize]).max().unwrap();
 
                 if best.get(&next).is_none_or(|&b| dist + 1 < b) {
                     best.insert(next, dist + 1);
