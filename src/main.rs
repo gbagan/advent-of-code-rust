@@ -1,11 +1,11 @@
 use std::path::Path;
 use std::env::args;
 use std::fs::{create_dir, read_to_string};
-use std::process::{Command, Stdio};
-use std::io;
-use std::io::Write;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use ansi_term::Color::{Red, Yellow, Green};
+use reqwest::blocking::Client;
+use reqwest::cookie::Jar;
 use aoc::*;
 
 struct Solution {
@@ -177,45 +177,39 @@ fn markdown(arg_year: String) {
 
 
 fn download(arg_year: &Option<String>, arg_day: &Option<String>) {
+    let home = std::env::var("HOME").unwrap();
+    let cookie_file = format!("{}/.adventofcode.session", home);
+    let jar = Arc::new(Jar::default());
+    let content = std::fs::read_to_string(cookie_file).expect("failed to read ~/.adventofcode.session");
+    let url = reqwest::Url::parse("https://adventofcode.com").expect("parse failed");
+    jar.add_cookie_str(&format!("session={}", content.trim()), &url);
+    let client = Client::builder()
+        .cookie_provider(jar.clone())
+        .build().expect("http client creation failed");
+
     let years_and_days = match (arg_year, arg_day) {
         (Some(year), Some(day)) => vec!((year.to_string(), day.to_string())),
         _ => solutions().iter().map(|sol| (sol.year.clone(), sol.day.clone())).collect()
     };
     for (year, day) in years_and_days {
+        let day2 = day.trim_start_matches("0");
+        println!("Downloading year {year} day {day2}");
         let dir_path = Path::new("inputs").join(&year);
-        let input_path = format!("inputs/{year}/{day}");
         let _ = create_dir(dir_path);
-        let args = vec!(
-                "-I".into(),
-                "--overwrite".into(),
-                "--input-file".into(),
-                input_path,
-                "--year".into(),
-                year.to_string(),
-                "--day".into(),
-                day.to_string(),
-                "download".into(),
-        );
-        match Command::new("aoc")
-            .args(args)
-            .stdout(Stdio::null())
-            //.stderr(Stdio::null())
-            .output()
-        {
-            Err(_) => {
-                println!("aoc is not callable. Please install aoc-cli with \"cargo install aoc-cli\"");
-                return
-            }
-            std::result::Result::Ok(output) => {
-                if output.status.success() {
-                    println!("Successfully wrote input of year {year} day {day}");
-                } else {
-                    io::stderr().write_all(&output.stderr).unwrap();
-                }
-            }
-        }
-    }
+        let url = format!("https://adventofcode.com/{year}/day/{day2}/input");
+        let response = client.get(url).send().expect("request to adventofcode failed");
+        let status = response.status().as_u16();
+        let body = response.text().unwrap();
 
+        if status != 200 {
+            println!("request failed: {body}");
+            return; 
+        }
+
+        let input_path = format!("inputs/{year}/{day}");
+        std::fs::write(&input_path, body).expect("failed to write input file");
+        println!("Input saved to {}", input_path);
+    }
 }
 
 fn solutions() -> Vec<Solution> {
@@ -500,5 +494,6 @@ fn solutions() -> Vec<Solution> {
         solution!(year2026, day09),
         solution!(year2026, day10),
         solution!(year2026, day11),
+        solution!(year2026, day12),
     ]
 }

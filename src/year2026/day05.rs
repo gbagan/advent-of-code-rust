@@ -9,6 +9,19 @@ enum Button {
 }
 use Button::*;
 
+pub fn solve(input: &str) -> (usize, usize) {
+    let buttons: Vec<_> = input
+        .trim()
+        .as_bytes()
+        .split(|&c| c == b' ')
+        .map(parse_button)
+        .collect();
+    
+    let p1 = part1(&buttons);
+    let p2 = part2(&buttons);
+    (p1, p2)
+}
+
 fn parse_button(token: &[u8]) -> Button {
     match token[1] {
         b'o' => Oct,
@@ -103,19 +116,5 @@ fn part2(buttons: &[Button]) -> usize {
         }
     }
 
-    (0..10000).filter(|&i| table[i as usize]).sum()
-} 
-
-
-pub fn solve(input: &str) -> (usize, usize) {
-    let buttons: Vec<_> = input
-        .trim()
-        .as_bytes()
-        .split(|&c| c == b' ')
-        .map(parse_button)
-        .collect();
-    
-    let p1 = part1(&buttons);
-    let p2 = part2(&buttons);
-    (p1, p2)
+    (0..10000).filter(|&i| table[i]).sum()
 }
