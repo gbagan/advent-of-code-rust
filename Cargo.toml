@@ -12,6 +12,7 @@ overflow-checks = false
 [dependencies]
 ahash = "0.8.17"
 ansi_term = "0.12.1"
-arrayvec = "0.7.6"
-memchr = "2.7.5"
+arrayvec = "0.7.9"
+memchr = "2.8.4"
 num-traits = "0.2.19"
+

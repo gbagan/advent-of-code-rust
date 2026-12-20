@@ -71,14 +71,8 @@ fn bfs(grid: &Grid<u8>, distance: &mut[u32], start: usize) -> usize {
 const BUCKETS: usize = 4;
 
 fn astar<const ROBOTS: usize>(distance: &[u32], width: usize, starts: &[usize], ends: &[usize]) -> u64 {
-    let size = starts.len();
-    let mut robots = [0u16; ROBOTS];
-    let mut goal = [0u16; ROBOTS];
-    for (i, &start) in starts.iter().enumerate() {
-        robots[i] = start as u16;
-        goal[i] = ends[i] as u16;
-    }
-
+    let robots: [_; ROBOTS] = std::array::from_fn(|i| starts[i] as u16);
+    let goal: [_; ROBOTS] = std::array::from_fn(|i| ends[i] as u16);
     let mut best = HashMap::with_capacity(1000);
     best.insert(robots, 0);
 
