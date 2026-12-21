@@ -1,11 +1,8 @@
 use std::path::Path;
 use std::env::args;
 use std::fs::{create_dir, read_to_string};
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 use ansi_term::Color::{Red, Yellow, Green};
-use reqwest::blocking::Client;
-use reqwest::cookie::Jar;
 use aoc::*;
 
 struct Solution {
@@ -72,7 +69,7 @@ fn solve(arg_year: Option<String>, arg_day: Option<String>, cmd: Cmd) {
                 println!("{year} Day {day}.");
             } else {
                 let mut elapsed_vec = Vec::new();
-                let iterations = if microseconds < 5000 {100} else {20};
+                let iterations = if microseconds < 20000 {100} else {20};
                 for _ in 0..iterations {
                     let data = data.clone();
                     elapsed_vec.push(func(&data).2);
@@ -147,7 +144,7 @@ fn markdown(arg_year: String) {
             let (_, _, elapsed) = func(&data);
             let microseconds = elapsed.as_micros();
             let mut elapsed_vec = Vec::new();
-            let iterations = if microseconds < 5000 {1000} else {20};
+            let iterations = if microseconds < 10000 {1000} else {20};
             for _ in 0..iterations {
                 let data = data.clone();
                 elapsed_vec.push(func(&data).2);
@@ -179,35 +176,52 @@ fn markdown(arg_year: String) {
 fn download(arg_year: &Option<String>, arg_day: &Option<String>) {
     let home = std::env::var("HOME").unwrap();
     let cookie_file = format!("{}/.adventofcode.session", home);
-    let jar = Arc::new(Jar::default());
-    let content = std::fs::read_to_string(cookie_file).expect("failed to read ~/.adventofcode.session");
-    let url = reqwest::Url::parse("https://adventofcode.com").expect("parse failed");
-    jar.add_cookie_str(&format!("session={}", content.trim()), &url);
-    let client = Client::builder()
-        .cookie_provider(jar.clone())
-        .build().expect("http client creation failed");
+
+    let session = std::fs::read_to_string(cookie_file)
+        .expect("failed to read ~/.adventofcode.session");
 
     let years_and_days = match (arg_year, arg_day) {
-        (Some(year), Some(day)) => vec!((year.to_string(), day.to_string())),
-        _ => solutions().iter().map(|sol| (sol.year.clone(), sol.day.clone())).collect()
+        (Some(year), Some(day)) => vec![(year.to_string(), day.to_string())],
+        _ => solutions()
+            .iter()
+            .map(|sol| (sol.year.clone(), sol.day.clone()))
+            .collect(),
     };
+
     for (year, day) in years_and_days {
         let day2 = day.trim_start_matches("0");
+
         println!("Downloading year {year} day {day2}");
+
         let dir_path = Path::new("inputs").join(&year);
         let _ = create_dir(dir_path);
-        let url = format!("https://adventofcode.com/{year}/day/{day2}/input");
-        let response = client.get(url).send().expect("request to adventofcode failed");
-        let status = response.status().as_u16();
-        let body = response.text().unwrap();
 
-        if status != 200 {
-            println!("request failed: {body}");
-            return; 
-        }
+        let url = format!("https://adventofcode.com/{year}/day/{day2}/input");
+
+        let response = ureq::get(&url)
+            .header("Cookie", &format!("session={}", session.trim()))
+            .call();
+
+        let mut response = match response {
+            Ok(response) => response,
+            Err(ureq::Error::StatusCode(status)) => {
+                panic!("Request failed with status {status}");
+            }
+            Err(err) => {
+                panic!("Request to adventofcode failed: {err}");
+            }
+        };
+
+        let body = response
+            .body_mut()
+            .read_to_string()
+            .expect("Failed to read response body");
 
         let input_path = format!("inputs/{year}/{day}");
-        std::fs::write(&input_path, body).expect("failed to write input file");
+
+        std::fs::write(&input_path, body)
+            .expect("Failed to write input file");
+
         println!("Input saved to {}", input_path);
     }
 }

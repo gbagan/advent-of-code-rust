@@ -15,4 +15,4 @@ ansi_term = "0.12.1"
 arrayvec = "0.7.9"
 memchr = "2.8.4"
 num-traits = "0.2.19"
-reqwest = { version = "0.13", features = ["blocking", "cookies"] }
+ureq = "3"
